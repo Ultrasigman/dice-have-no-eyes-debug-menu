@@ -1,4 +1,4 @@
-name: Release Debug Menu
+name: Release Dice Have No Eyes Debug Menu
 
 on:
   push:
@@ -8,7 +8,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: debug-menu-release
+  group: dice-have-no-eyes-debug-menu-release
   queue: max
 
 jobs:
@@ -28,7 +28,7 @@ jobs:
         shell: bash
         run: |
           git cat-file -e "$GITHUB_SHA:src/steam.lua"
-          git archive --format=zip --output="$RUNNER_TEMP/Debug-Menu-$VERSION.zip" "$GITHUB_SHA" src/
+          git archive --format=zip --output="$RUNNER_TEMP/Dice-Have-No-Eyes-Debug-Menu-$VERSION.zip" "$GITHUB_SHA" src/
 
       - name: Publish the GitHub release
         shell: bash
@@ -36,8 +36,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          archive="$RUNNER_TEMP/Debug-Menu-$VERSION.zip"
-          notes="$RUNNER_TEMP/debug-menu-release.md"
+          archive="$RUNNER_TEMP/Dice-Have-No-Eyes-Debug-Menu-$VERSION.zip"
+          notes="$RUNNER_TEMP/dice-have-no-eyes-debug-menu-release.md"
 
           tagged_commit=$(git rev-parse --quiet --verify "refs/tags/$VERSION^{commit}" || true)
           if [[ -n "$tagged_commit" && "$tagged_commit" != "$GITHUB_SHA" ]]; then
@@ -67,4 +67,4 @@ jobs:
           } > "$notes"
 
           gh release create "$VERSION" "$archive" --target "$GITHUB_SHA" \
-            --title "Debug Menu $VERSION" --notes-file "$notes"
+            --title "Dice Have No Eyes Debug Menu $VERSION" --notes-file "$notes"

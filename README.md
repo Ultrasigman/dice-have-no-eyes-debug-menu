@@ -1,6 +1,6 @@
-# Debug Menu
+# Dice Have No Eyes Debug Menu
 
-Debug Menu adds a private playtesting mode to Dice Have No Eyes 1.0, build `2026.11.27-76d72f4`.
+Dice Have No Eyes Debug Menu adds a private playtesting mode to Dice Have No Eyes 1.0, build `2026.11.27-76d72f4`.
 
 From the main menu, open **Options → Accessibility → Debug Menu** and confirm the restart. The game displays **debug mode activated** in the top-right corner throughout the session. During your turn or in the shop, press the backtick key (`` ` ``) to open the panel. You can change the shortcut in **Options → Keybinds** while Debug Mode is active.
 
@@ -12,7 +12,7 @@ Debug Mode saves under `debug-menu/data/` in the game profile. The first session
 
 ## Installation
 
-Download `Debug-Menu-v0.1.N.zip` from **Releases**. Import it with Mod Manager, or close the game and extract the ZIP into your save folder. The archive installs `src/steam.lua`.
+Download `Dice-Have-No-Eyes-Debug-Menu-v0.1.N.zip` from **Releases**. Import it with Mod Manager, or close the game and extract the ZIP into your save folder. The archive installs `src/steam.lua`.
 
 - **Windows** uses `%APPDATA%\dice_have_no_eyes\`.
 - **Steam Proton** uses `steamapps/compatdata/4535880/pfx/drive_c/users/steamuser/AppData/Roaming/dice_have_no_eyes/` in your Steam library.

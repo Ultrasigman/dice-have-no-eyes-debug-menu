@@ -1,4 +1,4 @@
--- Mod Name: Debug Menu
+-- Mod Name: Dice Have No Eyes Debug Menu
 local supported_build = "2026.11.27-76d72f4"
 local entry_path = "src/steam.lua"
 local mode_path = "debug-menu/enabled"
@@ -88,7 +88,7 @@ local function stock_steam(source)
 end
 
 if BUILD_ID ~= supported_build then
-	print("Debug Menu uses the original game for build " .. tostring(BUILD_ID))
+	print("Dice Have No Eyes Debug Menu uses the original game for build " .. tostring(BUILD_ID))
 	return stock_steam(stock_source)
 end
 
@@ -216,7 +216,7 @@ end
 
 local ok, sources, loaders = pcall(prepare_patches)
 if not ok then
-	print("Debug Menu skipped: " .. tostring(sources))
+	print("Dice Have No Eyes Debug Menu skipped: " .. tostring(sources))
 	return stock_steam(stock_source)
 end
 
@@ -701,5 +701,5 @@ function love.load(...)
 	end
 end
 
-print("Debug Menu active for " .. BUILD_ID)
+print("Dice Have No Eyes Debug Menu active for " .. BUILD_ID)
 return mode
