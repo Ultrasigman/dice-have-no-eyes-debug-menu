@@ -377,7 +377,7 @@ local function open(state)
 	panel.catalogue = {}
 	for key, config in pairs(require("src.items")) do
 		local name = TS(config.name)
-		table.insert(panel.catalogue, {key = key, name = name, search = fold(name)})
+		table.insert(panel.catalogue, {key = key, name = name, search = fold(name), frame = config.frame})
 	end
 	table.sort(panel.catalogue, function(a, b)
 		if a.search == b.search then return a.key < b.key end
@@ -443,7 +443,7 @@ local function box(x, y, w, h, selected)
 	love.graphics.rectangle("fill", x, y, w, h, 4, 4)
 end
 
-local menu_font
+local menu_font, item_icon_quad
 local function draw_overlay()
 	local lg = love.graphics
 	lg.push("all")
@@ -493,13 +493,25 @@ local function draw_overlay()
 		box(335, 79, 465, 30, panel.focus == "query")
 		label(panel.query == "" and text.search or panel.query, 345, 84, 445)
 		if #panel.matches == 0 then label(text.empty, 345, 123, 445) end
+		local atlas = assets.items
+		local atlas_width, atlas_height = atlas:getDimensions()
+		local frame_width, frame_height = atlas_width / 10, atlas_height / 28
+		local icon_scale = 28 / math.max(frame_width, frame_height)
+		item_icon_quad = item_icon_quad or lg.newQuad(0, 0, frame_width, frame_height, atlas_width, atlas_height)
 		for i = 1, rows_visible do
 			local index = panel.top + i - 1
 			local item = panel.matches[index]
 			if not item then break end
 			local row_y = 117 + (i - 1) * 36
 			box(335, row_y, 465, 33, index == panel.index)
-			label(item.name, 345, row_y + 6, 215)
+			if item.frame then
+				item_icon_quad:setViewport(item.frame.x * frame_width, item.frame.y * frame_height,
+					frame_width, frame_height, atlas_width, atlas_height)
+				lg.setColor(1, 1, 1, 1)
+				lg.draw(atlas, item_icon_quad, 358, row_y + 16.5, 0, icon_scale, icon_scale,
+					frame_width / 2, frame_height / 2)
+			end
+			label(item.name, 380, row_y + 6, 178)
 			label(item.key, 563, row_y + 6, 227, "right")
 		end
 		if is_shop then label(text.shop_only, 335, 423, 465) end
