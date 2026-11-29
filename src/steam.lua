@@ -490,7 +490,7 @@ local function draw_overlay()
 		label(text.apply, 190, 459, 124, "center")
 
 		label(text.items, 335, 53, 465)
-		box(335, 79, 465, 30, panel.focus == "search")
+		box(335, 79, 465, 30, panel.focus == "query")
 		label(panel.query == "" and text.search or panel.query, 345, 84, 445)
 		if #panel.matches == 0 then label(text.empty, 345, 123, 445) end
 		for i = 1, rows_visible do
@@ -561,10 +561,10 @@ function love.load(...)
 			if key == "escape" or (not repeated and key_matches(key, scancode)) then
 				close()
 			elseif key == "tab" then
-				panel.focus = panel.focus == "amount" and "search" or "amount"
+				panel.focus = panel.focus == "amount" and "query" or "amount"
 			elseif key == "up" or key == "down" then
 				local step = key == "up" and -1 or 1
-				if panel.focus == "search" then
+				if panel.focus == "query" then
 					choose_item(panel.index + step)
 				else
 					select_action((panel.row + step - 1) % #actions + 1)
@@ -577,13 +577,13 @@ function love.load(...)
 				else
 					local offset = utf8.offset(panel[field], -1)
 					if offset then panel[field] = panel[field]:sub(1, offset - 1) end
-					if field == "search" then search_items() end
+					if field == "query" then search_items() end
 				end
 			elseif keyboard_down("lctrl", "rctrl") and key == "a" then
 				panel[panel.focus] = ""
-				if panel.focus == "search" then search_items() end
+				if panel.focus == "query" then search_items() end
 			elseif key == "return" or key == "kpenter" then
-				if panel.focus == "search" then grant_item() else apply_action() end
+				if panel.focus == "query" then grant_item() else apply_action() end
 			end
 			return
 		end
@@ -618,9 +618,9 @@ function love.load(...)
 		elseif x >= 190 and x < 314 and y >= 453 and y < 484 then
 			apply_action()
 		elseif x >= 335 and x < 800 and y >= 79 and y < 109 then
-			panel.focus = "search"
+			panel.focus = "query"
 		elseif x >= 335 and x < 800 and y >= 117 and y < 405 then
-			panel.focus = "search"
+			panel.focus = "query"
 			choose_item(panel.top + math.floor((y - 117) / 36))
 		elseif x >= 674 and x < 800 and y >= 453 and y < 484 then
 			grant_item()
@@ -629,7 +629,7 @@ function love.load(...)
 	function love.wheelmoved(x, y)
 		if not panel.state then return wheelmoved(x, y) end
 		if y == 0 then return end
-		panel.focus = "search"
+		panel.focus = "query"
 		choose_item(panel.index + (y < 0 and 1 or -1))
 	end
 	local gamepadpressed = love.gamepadpressed
