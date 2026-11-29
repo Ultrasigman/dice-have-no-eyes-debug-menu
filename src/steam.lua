@@ -325,6 +325,12 @@ local actions = {
 local panel = {row = 1, index = 1, top = 1, amount = "100", query = "", focus = "amount"}
 local rows_visible = 8
 local width, height = 820, 510
+local list_x, list_y, list_width = 335, 117, 465
+local row_height, row_step = 33, 36
+local list_height = (rows_visible - 1) * row_step + row_height
+local scrollbar_width = 12
+local scrollbar_x = list_x + list_width - scrollbar_width
+local row_width = list_width - scrollbar_width - 5
 
 local function metrics_for_panel()
 	local w, h = love.graphics.getDimensions()
@@ -361,6 +367,7 @@ local function search_items()
 		end
 	end
 	panel.top, panel.index = 1, 1
+	panel.scroll_offset = nil
 end
 
 local function select_action(index)
@@ -398,6 +405,7 @@ end
 
 local function close()
 	panel.state = nil
+	panel.scroll_offset = nil
 	love.mouse.setVisible(panel.cursor_visible)
 	love.keyboard.setTextInput(panel.text_input)
 	input:clear()
@@ -406,6 +414,21 @@ end
 local function choose_item(index)
 	panel.index = math.max(1, math.min(index, #panel.matches))
 	panel.top = math.min(panel.index, math.max(panel.top, panel.index - rows_visible + 1))
+end
+
+local function scrollbar_thumb()
+	local steps = #panel.matches - rows_visible
+	if steps <= 0 then return end
+	local thumb_height = math.max(24, list_height * rows_visible / #panel.matches)
+	local travel = list_height - thumb_height
+	return list_y + (panel.top - 1) * travel / steps, thumb_height, travel, steps
+end
+
+local function drag_scrollbar(y)
+	local _, _, travel, steps = scrollbar_thumb()
+	local fraction = math.clamp01((y - panel.scroll_offset - list_y) / travel)
+	panel.top = 1 + math.floor(fraction * steps + 0.5)
+	panel.index = math.clamp(panel.index, panel.top, panel.top + rows_visible - 1)
 end
 
 local function apply_action()
@@ -497,22 +520,33 @@ local function draw_overlay()
 		local atlas_width, atlas_height = atlas:getDimensions()
 		local frame_width, frame_height = atlas_width / 10, atlas_height / 28
 		local icon_scale = 28 / math.max(frame_width, frame_height)
+		local id_x = 563
 		item_icon_quad = item_icon_quad or lg.newQuad(0, 0, frame_width, frame_height, atlas_width, atlas_height)
 		for i = 1, rows_visible do
 			local index = panel.top + i - 1
 			local item = panel.matches[index]
 			if not item then break end
-			local row_y = 117 + (i - 1) * 36
-			box(335, row_y, 465, 33, index == panel.index)
+			local row_y = list_y + (i - 1) * row_step
+			box(list_x, row_y, row_width, row_height, index == panel.index)
 			if item.frame then
 				item_icon_quad:setViewport(item.frame.x * frame_width, item.frame.y * frame_height,
 					frame_width, frame_height, atlas_width, atlas_height)
 				lg.setColor(1, 1, 1, 1)
-				lg.draw(atlas, item_icon_quad, 358, row_y + 16.5, 0, icon_scale, icon_scale,
+				lg.draw(atlas, item_icon_quad, 358, row_y + row_height / 2, 0, icon_scale, icon_scale,
 					frame_width / 2, frame_height / 2)
 			end
 			label(item.name, 380, row_y + 6, 178)
-			label(item.key, 563, row_y + 6, 227, "right")
+			label(item.key, id_x, row_y + 6, list_x + row_width - id_x - 6, "right")
+		end
+		local thumb_y, thumb_height = scrollbar_thumb()
+		if thumb_y then
+			box(scrollbar_x, list_y, scrollbar_width, list_height)
+			if panel.scroll_offset then
+				lg.setColor(0.66, 0.69, 0.86)
+			else
+				lg.setColor(0.48, 0.51, 0.68)
+			end
+			lg.rectangle("fill", scrollbar_x + 2, thumb_y, scrollbar_width - 4, thumb_height, 4, 4)
 		end
 		if is_shop then label(text.shop_only, 335, 423, 465) end
 		box(674, 453, 126, 31)
@@ -564,7 +598,15 @@ function love.load(...)
 		draw_overlay()
 	end
 	function love.update(dt)
-		if not panel.state then update(dt) end
+		if not panel.state then return update(dt) end
+		if panel.scroll_offset then
+			if love.mouse.isDown(1) then
+				local scale, _, top = metrics_for_panel()
+				drag_scrollbar((love.mouse.getY() - top) / scale)
+			else
+				panel.scroll_offset = nil
+			end
+		end
 	end
 
 	local pressed, textinput = love.keypressed, love.textinput
@@ -618,6 +660,7 @@ function love.load(...)
 	function love.mousepressed(x, y, button, ...)
 		if not panel.state then return mousepressed(x, y, button, ...) end
 		if button ~= 1 then return end
+		panel.scroll_offset = nil
 		local scale, left, top = metrics_for_panel()
 		x, y = (x - left) / scale, (y - top) / scale
 		if x >= 674 and x < 800 and y >= 11 and y < 40 then
@@ -631,9 +674,16 @@ function love.load(...)
 			apply_action()
 		elseif x >= 335 and x < 800 and y >= 79 and y < 109 then
 			panel.focus = "query"
-		elseif x >= 335 and x < 800 and y >= 117 and y < 405 then
+		elseif x >= list_x and x < list_x + row_width and y >= list_y and y < list_y + list_height then
 			panel.focus = "query"
-			choose_item(panel.top + math.floor((y - 117) / 36))
+			choose_item(panel.top + math.floor((y - list_y) / row_step))
+		elseif x >= scrollbar_x and x < list_x + list_width and y >= list_y and y < list_y + list_height then
+			local thumb_y, thumb_height = scrollbar_thumb()
+			if thumb_y then
+				panel.focus = "query"
+				panel.scroll_offset = y >= thumb_y and y < thumb_y + thumb_height and (y - thumb_y) or thumb_height / 2
+				drag_scrollbar(y)
+			end
 		elseif x >= 674 and x < 800 and y >= 453 and y < 484 then
 			grant_item()
 		end
