@@ -1,6 +1,6 @@
 # Dice Have No Eyes Debug Menu
 
-Dice Have No Eyes Debug Menu adds a private playtesting mode to Dice Have No Eyes 1.0, build `2026.11.27-76d72f4`.
+Dice Have No Eyes Debug Menu adds a private playtesting mode to Dice Have No Eyes 1.0, build `2026.11.30-aa562bc`.
 
 From the main menu, open **Options → Accessibility → Debug Menu** and confirm the restart. The game displays **debug mode activated** in the top-right corner throughout the session. During your turn or in the shop, press the backtick key (`` ` ``) to open the panel. You can change the shortcut in **Options → Keybinds** while Debug Mode is active.
 

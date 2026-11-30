@@ -1,5 +1,5 @@
 -- Mod Name: Dice Have No Eyes Debug Menu
-local supported_build = "2026.11.27-76d72f4"
+local supported_build = "2026.11.30-aa562bc"
 local entry_path = "src/steam.lua"
 local mode_path = "debug-menu/enabled"
 local save_path = "debug-menu/data"
