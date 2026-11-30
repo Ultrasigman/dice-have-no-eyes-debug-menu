@@ -88,8 +88,7 @@ local function stock_steam(source)
 end
 
 if BUILD_ID ~= supported_build then
-	print("Dice Have No Eyes Debug Menu uses the original game for build " .. tostring(BUILD_ID))
-	return stock_steam(stock_source)
+	print("Dice Have No Eyes Debug Menu was tested on " .. supported_build .. ", running on " .. tostring(BUILD_ID))
 end
 
 local fs = love.filesystem
@@ -167,6 +166,29 @@ function mode.option(add_button, confirm, state)
 	})
 end
 
+local function prepare_debug_session()
+	local steam = replace(stock_source, "local should_try = true", "local should_try = false")
+	local load_steam = assert(loadstring(steam, "@" .. entry_path))
+	local metrics_path = "src/metrics/init.lua"
+	local metrics = replace(assert(fs.read(metrics_path)), "METRICS_ENABLED = true", "METRICS_ENABLED = false")
+	local load_metrics = assert(loadstring(metrics, "@" .. metrics_path))
+
+	-- The first debug session starts with a copy of the regular save and no saved run.
+	local regular = SAVE:get_data()
+	local sandbox_source = replace(assert(fs.read("src/save.lua")), 'local save_directory = "data"',
+		'local save_directory = "' .. save_path .. '"')
+	local load_sandbox = assert(loadstring(sandbox_source, "@src/save.lua"))
+	assert(fs.createDirectory(save_path))
+	local sandbox = load_sandbox()
+	if #sandbox.files == 0 then
+		regular.vars.saved_run = nil
+		regular.tags.soul_at_stake = nil
+		regular.tags.soul_escape_warned = nil
+		table.overlay(sandbox, regular)
+	end
+	return {save = sandbox, steam = load_steam, metrics = load_metrics}
+end
+
 local function prepare_patches()
 	local sources, loaders = {}, {}
 	local function patch(path, transform)
@@ -211,10 +233,10 @@ local function prepare_patches()
 		end)
 	end
 
-	return sources, loaders
+	return sources, loaders, active and prepare_debug_session()
 end
 
-local ok, sources, loaders = pcall(prepare_patches)
+local ok, sources, loaders, session = pcall(prepare_patches)
 if not ok then
 	print("Dice Have No Eyes Debug Menu skipped: " .. tostring(sources))
 	return stock_steam(stock_source)
@@ -234,19 +256,7 @@ if not active then
 	return mode
 end
 
--- Use the stock save format in its own directory. The first debug session
--- starts with a snapshot of the regular profile and an empty run slot.
-local regular = SAVE:get_data()
-local sandbox_source = replace(assert(read("src/save.lua")), 'local save_directory = "data"',
-	'local save_directory = "' .. save_path .. '"')
-assert(fs.createDirectory(save_path))
-local sandbox = assert(loadstring(sandbox_source, "@src/save.lua"))()
-if #sandbox.files == 0 then
-	regular.vars.saved_run = nil
-	regular.tags.soul_at_stake = nil
-	regular.tags.soul_escape_warned = nil
-	table.overlay(sandbox, regular)
-end
+local sandbox = session.save
 local function ignore() end
 sandbox.add_stars = ignore
 sandbox.add_gold_stars = ignore
@@ -254,10 +264,8 @@ SAVE = sandbox
 package.loaded["src.save"] = sandbox
 
 -- The Steam DLL and the telemetry worker are never started in a debug session.
-stock_steam(replace(stock_source, "local should_try = true", "local should_try = false"))
-local metrics_path = "src/metrics/init.lua"
-local offline_metrics = replace(assert(read(metrics_path)), "METRICS_ENABLED = true", "METRICS_ENABLED = false")
-package.loaded["src.metrics"] = assert(loadstring(offline_metrics, "@" .. metrics_path))()
+session.steam()
+package.loaded["src.metrics"] = session.metrics()
 
 local keybinds = require("src.keybinds")
 local action_id = "debug_menu"
@@ -701,5 +709,5 @@ function love.load(...)
 	end
 end
 
-print("Dice Have No Eyes Debug Menu active for " .. BUILD_ID)
+print("Dice Have No Eyes Debug Menu active for " .. tostring(BUILD_ID))
 return mode
